@@ -2085,8 +2085,8 @@
       // Private heartfelt note revealed via the secret button
       finalMessage: "Hey Avii,\n\nLooking back at 12 September when you sent that Deposit Return Scheme PPT thinking you didn't know enough tech — to seeing you fix entire revenue models at 1 AM, submit BucksBin to Startup Bihar & the Annual Report, and still grind through Linear Algebra and Real Analysis — you've genuinely earned every bit of respect.\n\nLife at IIIT Bhagalpur is tough, papers are tougher, and building a startup from scratch is the toughest — yet you handle it all with your signature humor and zero-fear mindset.\n\nStay the exact same sharp, hilarious, unstoppable 'Choti Bachi' & CEO Ma'am. Wishing you the happiest birthday and a crazy year ahead! 🚀🎂\n\n— Pranav Raj (Co-founder & Founding Engineer)",
 
-      // Music link (Plays ONLY when the user taps the top-right button, NEVER auto-plays)
-      musicUrl: "https://actions.google.com/sounds/v1/holidays/happy_birthday_horn_kazoo.ogg"
+      // Music link (Plays when gift is opened or when user taps the top-right button, NEVER auto-plays on load)
+      musicUrl: "./song.mp3"
     };
 
     /* ========================================================================
@@ -2557,6 +2557,11 @@
     function triggerGiftOpening() {
       if (isGiftOpened) return;
       isGiftOpened = true;
+
+      // Start the birthday song on gift-open tap
+      if (typeof window.startBirthdayMusic === 'function') {
+        window.startBirthdayMusic();
+      }
 
       const openBtn = document.getElementById('gift-open-btn');
       if (openBtn) {
@@ -3147,6 +3152,7 @@
 
       if (!musicBtn || !audio) return;
       audio.src = CONFIG.musicUrl;
+      audio.loop = true;
 
       // Synthetic melody using Web Audio API if audio file fails or is restricted
       let synthContext = null;
@@ -3190,19 +3196,26 @@
         }
       }
 
+      function startMusic() {
+        if (isPlaying) return;
+        audio.play().then(() => {
+          isPlaying = true;
+          musicBtn.classList.add('playing');
+          musicLabel.textContent = 'Pause';
+        }).catch(err => {
+          console.warn("Audio file playback blocked, playing synthetic jingle:", err);
+          isPlaying = true;
+          musicBtn.classList.add('playing');
+          musicLabel.textContent = 'Pause';
+          playSyntheticBirthdayJingle();
+        });
+      }
+
+      window.startBirthdayMusic = startMusic;
+
       musicBtn.addEventListener('click', () => {
         if (!isPlaying) {
-          audio.play().then(() => {
-            isPlaying = true;
-            musicBtn.classList.add('playing');
-            musicLabel.textContent = 'Pause';
-          }).catch(err => {
-            console.warn("Audio file playback blocked, playing synthetic jingle:", err);
-            isPlaying = true;
-            musicBtn.classList.add('playing');
-            musicLabel.textContent = 'Pause';
-            playSyntheticBirthdayJingle();
-          });
+          startMusic();
         } else {
           isPlaying = false;
           audio.pause();
